@@ -1,0 +1,55 @@
+{% extends 'admin/base.html' %}
+{% load i18n unfold %}
+
+{% block title %}Dashboard | {{ site_title }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<style>
+  .eb-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .eb-two { display: grid; gap: 24px; grid-template-columns: 2fr 1fr; margin-top: 24px; }
+  @media (max-width: 1100px) { .eb-two { grid-template-columns: 1fr; } }
+  .eb-num { font-size: 2rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+  .eb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .eb-note { margin-top: 24px; }
+</style>
+
+<div class="eb-head">
+    <div>
+        {% component "unfold/components/title.html" %}Hello, {{ greeting }}{% endcomponent %}
+        {% component "unfold/components/text.html" %}Here's what needs your attention today.{% endcomponent %}
+    </div>
+    {% component "unfold/components/link.html" with href=storefront_url external=1 icon="storefront" %}Open the website{% endcomponent %}
+</div>
+
+<div class="eb-grid">
+    {% for label, value, hint, href in kpis %}
+        {% component "unfold/components/card.html" with href=href %}
+            {% component "unfold/components/text.html" %}{{ label }}{% endcomponent %}
+            <div class="eb-num text-font-important-light dark:text-font-important-dark">{{ value }}</div>
+            {% component "unfold/components/text.html" %}{{ hint }}{% endcomponent %}
+        {% endcomponent %}
+    {% endfor %}
+</div>
+
+<div class="eb-two">
+    {% component "unfold/components/card.html" with title="Latest order requests" description="Call new requests to confirm specs, price and delivery" %}
+        {% component "unfold/components/table.html" with table=latest_table card_included=1 striped=1 %}{% endcomponent %}
+    {% endcomponent %}
+
+    {% component "unfold/components/card.html" with title="Low stock" description="Visible products with 2 or fewer left" %}
+        {% component "unfold/components/table.html" with table=stock_table card_included=1 %}{% endcomponent %}
+    {% endcomponent %}
+</div>
+
+{% if no_photo %}
+<div class="eb-note">
+    {% component "unfold/components/card.html" with href=no_photo_url %}
+        {% component "unfold/components/text.html" %}<strong>{{ no_photo }} product{{ no_photo|pluralize }} still without a photo</strong> — they show "Photo coming soon" on the website. Click to see them.{% endcomponent %}
+    {% endcomponent %}
+</div>
+{% endif %}
+{% endblock %}
