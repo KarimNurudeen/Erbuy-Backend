@@ -1,0 +1,6 @@
+Payment confirmed for order {{ order.reference }}.
+{% for i in items %}
+- {{ i.quantity }} x {{ i.name }}: GH₵{{ i.line_total|floatformat:2 }}{% endfor %}
+Total: GH₵{{ order.total|floatformat:2 }}
+
+Our team will be in touch about delivery. Track your order: {{ site }}/account

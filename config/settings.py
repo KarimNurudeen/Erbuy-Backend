@@ -1,4 +1,4 @@
-"""Erbuy backend settings.
+"""Eritbuy backend settings.
 
 Everything that differs between your laptop and the live server comes from environment
 variables — see backend/.env.example. With no variables set it runs in local dev mode.
@@ -8,6 +8,8 @@ from pathlib import Path
 
 import dj_database_url
 from django.templatetags.static import static
+from datetime import timedelta
+
 from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,6 +33,7 @@ INSTALLED_APPS = [
     "unfold",
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "shop",
     "django.contrib.admin",
     "django.contrib.auth",
@@ -121,14 +124,37 @@ if not DEBUG:
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
-    "DEFAULT_AUTHENTICATION_CLASSES": [],  # public, read-mostly API — no cookies/CSRF needed
+    # Customers sign in with an emailed code and get JWTs; no cookies, so no CSRF on the API.
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": "300/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "300/min", "login_code": "10/hour", "login_verify": "30/hour"},
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "UNAUTHENTICATED_USER": None,
 }
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+}
+
+# --- store and email (Resend) ---------------------------------------------------
+STORE_NAME = "Eritbuy"
+STORE_NOTIFY_EMAIL = os.environ.get("STORE_NOTIFY_EMAIL", "")  # staff inbox for new orders and enquiries
+LOGIN_CODE_MINUTES = 10
+
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Eritbuy <onboarding@resend.dev>")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+if RESEND_API_KEY:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST, EMAIL_PORT, EMAIL_USE_SSL = "smtp.resend.com", 465, True
+    EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = "resend", RESEND_API_KEY
+    EMAIL_TIMEOUT = 15
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # prints emails (and sign-in codes) to the log
 
 LOGGING = {
     "version": 1,
@@ -138,12 +164,12 @@ LOGGING = {
 
 # --- admin (Unfold) ----------------------------------------------------------
 UNFOLD = {
-    "SITE_TITLE": "Erbuy Admin",
-    "SITE_HEADER": "Erbuy",
+    "SITE_TITLE": "Eritbuy Admin",
+    "SITE_HEADER": "Eritbuy",
     "SITE_SUBHEADER": "Store admin",
     "SITE_URL": FRONTEND_URL,
     "SITE_SYMBOL": "storefront",
-    "SITE_FAVICONS": [{"rel": "icon", "type": "image/svg+xml", "href": lambda request: static("erbuy/favicon.svg")}],
+    "SITE_FAVICONS": [{"rel": "icon", "type": "image/svg+xml", "href": lambda request: static("eritbuy/favicon.svg")}],
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "SHOW_LANGUAGES": False,
@@ -169,8 +195,11 @@ UNFOLD = {
             {
                 "title": "Sales",
                 "items": [
-                    {"title": "Order requests", "icon": "receipt_long", "link": reverse_lazy("admin:shop_order_changelist"),
+                    {"title": "Orders", "icon": "receipt_long", "link": reverse_lazy("admin:shop_order_changelist"),
                      "badge": "shop.dashboard.badge_new_orders"},
+                    {"title": "Car enquiries", "icon": "directions_car", "link": reverse_lazy("admin:shop_enquiry_changelist"),
+                     "badge": "shop.dashboard.badge_new_enquiries"},
+                    {"title": "Customers", "icon": "person", "link": reverse_lazy("admin:shop_customer_changelist")},
                     {"title": "Contact messages", "icon": "mail", "link": reverse_lazy("admin:shop_contactmessage_changelist"),
                      "badge": "shop.dashboard.badge_unreplied"},
                     {"title": "Newsletter subscribers", "icon": "group", "link": reverse_lazy("admin:shop_subscriber_changelist")},
@@ -181,7 +210,7 @@ UNFOLD = {
                 "items": [
                     {"title": "Products", "icon": "laptop_mac", "link": reverse_lazy("admin:shop_product_changelist")},
                     {"title": "Categories", "icon": "category", "link": reverse_lazy("admin:shop_category_changelist")},
-                    {"title": "Category groups", "icon": "folder", "link": reverse_lazy("admin:shop_group_changelist")},
+                    {"title": "Departments", "icon": "folder", "link": reverse_lazy("admin:shop_group_changelist")},
                     {"title": "Brands", "icon": "verified", "link": reverse_lazy("admin:shop_brand_changelist")},
                 ],
             },

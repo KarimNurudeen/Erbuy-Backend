@@ -4,7 +4,7 @@ from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.static import serve
 
-admin.site.site_header = "Erbuy"
+admin.site.site_header = "Eritbuy"
 
 urlpatterns = [
     path("", lambda r: redirect("admin:index")),

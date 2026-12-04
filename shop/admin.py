@@ -12,8 +12,9 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
-from .models import (Article, Banner, Brand, Category, ContactMessage, Group, Order, OrderItem,
-                     Product, ProductImage, Subscriber)
+from . import emails
+from .models import (Article, Banner, Brand, Category, ContactMessage, Customer, CustomerProfile, Enquiry, Group, Order,
+                     OrderItem, Product, ProductImage, Subscriber)
 
 
 def thumb(file, w=44, h=44, fit="cover"):
@@ -43,6 +44,41 @@ class StaffAdmin(BaseUserAdmin, ModelAdmin):
                     "description": "Owners (superusers) can do everything. For other staff, tick 'Staff status' and choose what they can manage."}),
     )
     filter_horizontal = ("user_permissions",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(is_staff=True)
+
+
+
+class ProfileInline(admin.StackedInline):
+    model = CustomerProfile
+    can_delete = False
+    fields = ("phone", "address", "city")
+    verbose_name_plural = "Contact details"
+
+
+@admin.register(Customer)
+class CustomerAdmin(ModelAdmin):
+    list_display = ("email", "first_name", "phone", "orders_count", "date_joined", "last_login", "is_active")
+    list_filter = ("is_active", "date_joined")
+    search_fields = ("email", "first_name", "profile__phone")
+    fields = ("email", "first_name", "is_active", "date_joined", "last_login")
+    readonly_fields = ("email", "date_joined", "last_login")
+    inlines = [ProfileInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(is_staff=False).select_related("profile").annotate(n=Count("orders"))
+
+    def has_add_permission(self, request):
+        return False  # customers create their own accounts by signing in with an email code
+
+    @display(description="Phone")
+    def phone(self, obj):
+        return getattr(getattr(obj, "profile", None), "phone", "") or "—"
+
+    @display(description="Orders", ordering="n")
+    def orders_count(self, obj):
+        return obj.n
 
 
 # ---------------------------------------------------------------- catalogue
@@ -126,9 +162,9 @@ class CategoryAdmin(ModelAdmin):
     list_display = ("picture", "name", "group", "products", "order")
     list_display_links = ("picture", "name")
     list_editable = ("order",)
-    list_filter = ("group",)
     search_fields = ("name",)
-    fields = ("name", "group", "image", "icon", "order", "slug")
+    list_filter = ("group", "sale_mode")
+    fields = ("name", "group", "sale_mode", "image", "icon", "order", "slug")
     readonly_fields = ("slug",)
 
     def get_queryset(self, request):
@@ -147,7 +183,8 @@ class CategoryAdmin(ModelAdmin):
 class GroupAdmin(ModelAdmin):
     list_display = ("name", "categories_list", "order")
     list_editable = ("order",)
-    fields = ("name", "order")
+    fields = ("name", "order", "slug")
+    readonly_fields = ("slug",)
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("categories")
@@ -228,25 +265,31 @@ class OrderItemInline(TabularInline):
         return f"GH₵{obj.line_total:,.2f}"
 
 
+PAYMENT_LABELS = {"Not paid": "warning", "Paid": "success", "Refunded": "info"}
+
 STATUS_LABELS = {
-    "New request": "warning", "Confirmed with customer": "info", "Paid": "primary",
+    "New order": "warning", "Confirmed with customer": "info", "Paid": "primary",
     "Shipped": "primary", "Delivered": "success", "Cancelled": "danger",
 }
 
 
 @admin.register(Order)
 class OrderAdmin(ModelAdmin):
-    list_display = ("reference", "customer_name", "phone", "city", "items_count", "total_display", "status_label", "payment_method", "created_at")
-    list_filter = ("status", "payment_method", "created_at")
+    list_display = ("reference", "customer_name", "phone", "city", "items_count", "total_display", "status_label",
+                    "payment_label", "payment_method", "created_at")
+    list_filter = ("status", "payment_status", "payment_method", "created_at")
     search_fields = ("reference", "customer_name", "email", "phone")
     date_hierarchy = "created_at"
     inlines = [OrderItemInline]
-    readonly_fields = ("reference", "estimated_total", "created_at", "notes")
+    readonly_fields = ("reference", "estimated_total", "created_at", "notes", "user", "payment_status", "paid_at")
     actions = ["mark_confirmed", "mark_paid", "mark_shipped", "mark_delivered", "mark_cancelled"]
     fieldsets = (
         ("Request", {"fields": (("reference", "created_at"), "estimated_total", "notes")}),
         ("Customer", {"fields": ("customer_name", ("email", "phone"), "address", "city")}),
-        ("Handling", {"fields": (("status", "payment_method"), "staff_notes")}),
+        ("Customer account", {"fields": ("user",)}),
+        ("Payment", {"fields": (("payment_method", "payment_status", "paid_at"),),
+                     "description": "Agree payment with the customer, choose how they paid, then use the 'Mark as paid' action."}),
+        ("Handling", {"fields": ("status", "staff_notes")}),
     )
 
     def get_queryset(self, request):
@@ -257,7 +300,7 @@ class OrderAdmin(ModelAdmin):
 
     @display(description="Estimated total")
     def estimated_total(self, obj):
-        return f"GH₵{obj.total:,.2f} — from catalogue prices; confirm the final price with the customer"
+        return f"GH₵{obj.total:,.2f} — calculated from catalogue prices"
 
     @display(description="Items", ordering="n")
     def items_count(self, obj):
@@ -266,6 +309,10 @@ class OrderAdmin(ModelAdmin):
     @display(description="Estimated total", ordering="total")
     def total_display(self, obj):
         return f"GH₵{obj.total:,.2f}"
+
+    @display(description="Payment", ordering="payment_status", label=PAYMENT_LABELS)
+    def payment_label(self, obj):
+        return obj.get_payment_status_display()
 
     @display(description="Status", ordering="status", label=STATUS_LABELS)
     def status_label(self, obj):
@@ -279,9 +326,14 @@ class OrderAdmin(ModelAdmin):
     def mark_confirmed(self, request, qs):
         self._set(request, qs, "confirmed")
 
-    @admin.action(description="Mark as paid")
+    @admin.action(description="Mark as paid (takes items out of stock and emails the customer)")
     def mark_paid(self, request, qs):
-        self._set(request, qs, "paid")
+        n = 0
+        for order in qs:
+            if order.mark_paid():
+                emails.order_paid(order)
+                n += 1
+        self.message_user(request, f"{n} order(s) marked as paid.", messages.SUCCESS)
 
     @admin.action(description="Mark as shipped")
     def mark_shipped(self, request, qs):
@@ -294,6 +346,48 @@ class OrderAdmin(ModelAdmin):
     @admin.action(description="Mark as cancelled")
     def mark_cancelled(self, request, qs):
         self._set(request, qs, "cancelled")
+
+
+ENQUIRY_LABELS = {"New": "warning", "Contacted": "info", "Viewing booked": "primary", "Sold": "success", "Closed": ""}
+
+
+@admin.register(Enquiry)
+class EnquiryAdmin(ModelAdmin):
+    list_display = ("product_name", "name", "phone", "preferred_date", "status_label", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("product_name", "name", "email", "phone")
+    readonly_fields = ("product", "product_name", "user", "name", "email", "phone", "preferred_date", "message", "created_at")
+    fieldsets = (
+        ("Enquiry", {"fields": ("product", ("name", "phone", "email"), ("preferred_date", "created_at"), "message")}),
+        ("Handling", {"fields": ("status", "staff_notes"), "description": "Cars are paid in person. Record the outcome here."}),
+    )
+    actions = ["mark_contacted", "mark_viewing", "mark_sold", "mark_closed"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @display(description="Status", ordering="status", label=ENQUIRY_LABELS)
+    def status_label(self, obj):
+        return obj.get_status_display()
+
+    def _set(self, request, qs, value):
+        self.message_user(request, f"{qs.update(status=value)} enquiry(ies) updated.", messages.SUCCESS)
+
+    @admin.action(description="Mark as contacted")
+    def mark_contacted(self, request, qs):
+        self._set(request, qs, "contacted")
+
+    @admin.action(description="Mark as viewing booked")
+    def mark_viewing(self, request, qs):
+        self._set(request, qs, "viewing")
+
+    @admin.action(description="Mark as sold")
+    def mark_sold(self, request, qs):
+        self._set(request, qs, "sold")
+
+    @admin.action(description="Mark as closed")
+    def mark_closed(self, request, qs):
+        self._set(request, qs, "closed")
 
 
 @admin.register(ContactMessage)
@@ -333,7 +427,7 @@ class SubscriberAdmin(ModelAdmin):
     @admin.action(description="Download selected as CSV")
     def export_csv(self, request, qs):
         resp = HttpResponse(content_type="text/csv")
-        resp["Content-Disposition"] = 'attachment; filename="erbuy-subscribers.csv"'
+        resp["Content-Disposition"] = 'attachment; filename="eritbuy-subscribers.csv"'
         w = csv.writer(resp)
         w.writerow(["email", "joined"])
         for s in qs:

@@ -1,0 +1,8 @@
+Order {{ order.reference }}
+{{ order.customer_name }} / {{ order.phone }} / {{ order.email }}
+{{ order.address }}, {{ order.city }}
+Payment: {{ order.get_payment_method_display }} — {{ order.get_payment_status_display }}
+{% for i in items %}
+- {{ i.quantity }} x {{ i.name }}{% endfor %}
+Total: GH₵{{ order.total|floatformat:2 }}
+{% if order.notes %}Notes: {{ order.notes }}{% endif %}

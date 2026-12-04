@@ -1,0 +1,7 @@
+{% extends "emails/_base.html" %}{% block body %}
+<p style="margin:0 0 8px;font-size:20px;font-weight:700">Thanks, {{ order.customer_name }}.</p>
+<p style="margin:0">We've received your order <strong>{{ order.reference }}</strong>.</p>
+{% include "emails/_items.html" %}
+<p style="margin:0">Our team will call {{ order.phone }} to confirm the details, payment and delivery. No payment is taken online.</p>
+<p style="margin:16px 0 0"><a href="{{ site }}/account" style="display:inline-block;background:#000;color:#fff;text-decoration:none;padding:12px 22px;border-radius:99px">Track your order</a></p>
+{% endblock %}

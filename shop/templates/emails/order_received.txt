@@ -1,0 +1,8 @@
+Thanks, {{ order.customer_name }}. We've received your order {{ order.reference }}.
+{% for i in items %}
+- {{ i.quantity }} x {{ i.name }}: GH₵{{ i.line_total|floatformat:2 }}{% endfor %}
+Total: GH₵{{ order.total|floatformat:2 }}
+
+Our team will call {{ order.phone }} to confirm the details, payment and delivery. No payment is taken online.
+
+Track your order: {{ site }}/account

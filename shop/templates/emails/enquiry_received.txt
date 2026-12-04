@@ -1,0 +1,3 @@
+Thanks, {{ enquiry.name }}. We've received your enquiry about the {{ enquiry.product_name }}{% if enquiry.preferred_date %} for a viewing on {{ enquiry.preferred_date|date:"j F Y" }}{% endif %}.
+
+Our team will call {{ enquiry.phone }} to arrange a viewing. Payment for cars is agreed and made in person.

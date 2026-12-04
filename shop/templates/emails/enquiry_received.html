@@ -1,0 +1,5 @@
+{% extends "emails/_base.html" %}{% block body %}
+<p style="margin:0 0 8px;font-size:20px;font-weight:700">Thanks, {{ enquiry.name }}.</p>
+<p style="margin:0">We've received your enquiry about the <strong>{{ enquiry.product_name }}</strong>{% if enquiry.preferred_date %} for a viewing on {{ enquiry.preferred_date|date:"j F Y" }}{% endif %}.</p>
+<p style="margin:16px 0 0">Our team will call {{ enquiry.phone }} to arrange a viewing. Payment for cars is agreed and made in person.</p>
+{% endblock %}

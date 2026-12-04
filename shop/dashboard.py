@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import ContactMessage, Order, Product, Subscriber
+from .models import ContactMessage, Enquiry, Order, Product, Subscriber
 
 
 def environment(request):
@@ -14,6 +14,10 @@ def environment(request):
 
 def badge_new_orders(request):
     return Order.objects.filter(status="pending").count() or None
+
+
+def badge_new_enquiries(request):
+    return Enquiry.objects.filter(status="new").count() or None
 
 
 def badge_unreplied(request):
@@ -36,11 +40,14 @@ def dashboard(request, context):
     product_url = reverse("admin:shop_product_changelist")
 
     kpis = [
-        ("New requests", orders.filter(status="pending").count(), "Waiting for a call", f"{order_url}?status__exact=pending"),
-        ("Confirmed", orders.filter(status="confirmed").count(), "Awaiting payment", f"{order_url}?status__exact=confirmed"),
+        ("New orders", orders.filter(status="pending").count(), "To confirm with the customer", f"{order_url}?status__exact=pending"),
+        ("Car enquiries", Enquiry.objects.filter(status="new").count(), "New — call to arrange a viewing",
+         reverse("admin:shop_enquiry_changelist") + "?status__exact=new"),
+        ("Paid this month", _money(orders.filter(payment_status="paid", paid_at__gte=month_start).aggregate(s=Sum("total"))["s"]),
+         f"{orders.filter(payment_status='paid', paid_at__gte=month_start).count()} paid orders", f"{order_url}?payment_status__exact=paid"),
         ("In progress", orders.filter(status__in=["paid", "shipped"]).count(), "Paid or out for delivery", f"{order_url}?status__in=paid,shipped"),
-        ("Requests this month", orders.filter(created_at__gte=month_start).count(),
-         _money(orders.filter(created_at__gte=month_start).exclude(status="cancelled").aggregate(s=Sum("total"))["s"]) + " requested",
+        ("Orders this month", orders.filter(created_at__gte=month_start).count(),
+         _money(orders.filter(created_at__gte=month_start).exclude(status="cancelled").aggregate(s=Sum("total"))["s"]) + " ordered",
          order_url),
         ("Unreplied messages", ContactMessage.objects.filter(handled=False).count(), "From the contact page",
          reverse("admin:shop_contactmessage_changelist") + "?handled__exact=0"),
@@ -51,10 +58,11 @@ def dashboard(request, context):
 
     latest = orders.prefetch_related("items")[:8]
     latest_table = {
-        "headers": ["Reference", "Customer", "Phone", "Items", "Estimated total", "Status", "Received"],
+        "headers": ["Reference", "Customer", "Phone", "Items", "Total", "Payment", "Status", "Received"],
         "rows": [[
             format_html('<a class="font-semibold text-primary-600" href="{}">{}</a>', reverse("admin:shop_order_change", args=[o.pk]), o.reference),
-            o.customer_name, o.phone, sum(i.quantity for i in o.items.all()), _money(o.total), o.get_status_display(),
+            o.customer_name, o.phone, sum(i.quantity for i in o.items.all()), _money(o.total), o.get_payment_status_display(),
+            o.get_status_display(),
             timezone.localtime(o.created_at).strftime("%d %b, %H:%M"),
         ] for o in latest],
     }

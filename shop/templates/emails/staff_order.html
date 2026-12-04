@@ -1,0 +1,6 @@
+{% extends "emails/_base.html" %}{% block body %}
+<p style="margin:0 0 8px;font-size:20px;font-weight:700">Order {{ order.reference }}</p>
+<p style="margin:0">{{ order.customer_name }} · {{ order.phone }} · {{ order.email }}<br>{{ order.address }}, {{ order.city }}<br>Payment: {{ order.get_payment_method_display }} — {{ order.get_payment_status_display }}</p>
+{% include "emails/_items.html" %}
+{% if order.notes %}<p style="margin:0">Notes: {{ order.notes }}</p>{% endif %}
+{% endblock %}

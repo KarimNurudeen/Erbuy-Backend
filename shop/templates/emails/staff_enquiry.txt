@@ -1,0 +1,4 @@
+Car enquiry: {{ enquiry.product_name }}
+{{ enquiry.name }} / {{ enquiry.phone }} / {{ enquiry.email }}
+{% if enquiry.preferred_date %}Preferred viewing: {{ enquiry.preferred_date|date:"j F Y" }}{% endif %}
+{{ enquiry.message }}

@@ -1,0 +1,5 @@
+{% extends "emails/_base.html" %}{% block body %}
+<p style="margin:0 0 16px">Use this code to sign in to {{ store }}:</p>
+<p style="margin:0 0 16px;font-size:34px;font-weight:700;letter-spacing:8px">{{ code }}</p>
+<p style="margin:0;color:#6b6b6b">It expires in {{ minutes }} minutes. If you didn't try to sign in, you can ignore this email.</p>
+{% endblock %}

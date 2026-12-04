@@ -1,0 +1,5 @@
+{% extends "emails/_base.html" %}{% block body %}
+<p style="margin:0 0 8px;font-size:20px;font-weight:700">Car enquiry: {{ enquiry.product_name }}</p>
+<p style="margin:0">{{ enquiry.name }} · {{ enquiry.phone }} · {{ enquiry.email }}{% if enquiry.preferred_date %}<br>Preferred viewing: {{ enquiry.preferred_date|date:"j F Y" }}{% endif %}</p>
+{% if enquiry.message %}<p style="margin:16px 0 0">{{ enquiry.message }}</p>{% endif %}
+{% endblock %}

@@ -1,8 +1,9 @@
-"""Demo catalogue for development.
+"""Eritbuy demo catalogue for development.
 
 Prices and stock are PLACEHOLDERS — replace them with your real catalogue in the admin
 before launch. Photos are Unsplash images (free for commercial use, no attribution
-required); product photos are only attached where the photo shows that brand.
+required); product photos are only attached where the photo shows that brand. Car and iMac photos
+and car-maker logos are from Wikimedia Commons (public domain / CC0).
 """
 from decimal import Decimal as D
 from pathlib import Path
@@ -14,15 +15,19 @@ from shop.models import Article, Banner, Brand, Category, Group, Product, Produc
 
 ASSETS = Path(__file__).resolve().parents[3] / "seed_assets"
 
+# department -> [(category, icon, sale_mode)]
 GROUPS = {
-    "Computing": [("Laptops", "laptop"), ("MacBooks", "laptop"), ("Gaming Laptops", "laptop"),
-                  ("Monitors", "monitor"), ("Keyboards & Mice", "keyboard")],
-    "Phones & Wearables": [("Smartphones", "phone"), ("Tablets", "tablet"), ("Smartwatches", "watch")],
-    "Audio & Power": [("Headphones", "headphones"), ("Earbuds", "earbuds"), ("Speakers", "speaker"),
-                      ("Chargers & Cables", "charger")],
+    "Laptops": [("Laptops", "laptop", "buy"), ("MacBooks", "laptop", "buy"), ("Gaming Laptops", "laptop", "buy")],
+    "Desktops": [("Desktops & All-in-Ones", "desktop", "buy"), ("Monitors", "monitor", "buy")],
+    "Phones": [("Smartphones", "phone", "buy"), ("Tablets", "tablet", "buy"), ("Smartwatches", "watch", "buy")],
+    "Cars": [("SUVs", "car", "enquire"), ("Sedans", "car", "enquire")],
+    "Accessories": [("Keyboards & Mice", "keyboard", "buy"), ("Headphones", "headphones", "buy"), ("Earbuds", "earbuds", "buy"),
+                    ("Speakers", "speaker", "buy"), ("Chargers & Cables", "charger", "buy")],
 }
 BRANDS = ["Apple", "Samsung", "HP", "Dell", "Lenovo", "ASUS", "Acer", "Microsoft", "Logitech",
-          "Anker", "JBL", "Sony", "Xiaomi", "Tecno"]
+          "Anker", "JBL", "Sony", "Xiaomi", "Tecno", "Toyota", "Honda", "Hyundai", "Kia", "Mercedes-Benz"]
+
+CAR = "Foreign used. Viewing by appointment — enquire to book a time. Payment is agreed and made in person."
 
 # name, category, brand, price, featured, photo (only when the photo shows this brand), specs
 P = [
@@ -76,12 +81,35 @@ P = [
      {"Output": "65W", "Ports": "2x USB-C, 1x USB-A"}),
     ("Anker 737 Power Bank 24000mAh", "Chargers & Cables", "Anker", 1690, False, None,
      {"Capacity": "24000mAh", "Output": "140W"}),
+    # desktops
+    ("Apple iMac 24 M4 16GB 256GB", "Desktops & All-in-Ones", "Apple", 22900, True, "imac.jpg",
+     {"Chip": "Apple M4", "RAM": "16GB", "Storage": "256GB SSD", "Display": '24" 4.5K Retina'}),
+    ("HP All-in-One 24 Core i5 16GB 512GB", "Desktops & All-in-Ones", "HP", 9900, False, None,
+     {"Processor": "Intel Core i5", "RAM": "16GB", "Storage": "512GB SSD", "Display": '23.8" FHD'}),
+    ("Dell OptiPlex Tower Core i7 16GB 512GB", "Desktops & All-in-Ones", "Dell", 10900, False, None,
+     {"Processor": "Intel Core i7", "RAM": "16GB", "Storage": "512GB SSD", "Form factor": "Tower", "OS": "Windows 11 Pro"}),
+    ("Lenovo ThinkCentre Tiny Core i5 8GB 256GB", "Desktops & All-in-Ones", "Lenovo", 6900, False, None,
+     {"Processor": "Intel Core i5", "RAM": "8GB", "Storage": "256GB SSD", "Form factor": "Tiny (1L)"}),
+    # cars — sold by enquiry, paid in person
+    ("Toyota RAV4 2021", "SUVs", "Toyota", 420000, True, "../cars/toyota-rav4.jpg",
+     {"Year": "2021", "Mileage": "48,000 km", "Transmission": "Automatic", "Fuel": "Petrol", "Engine": "2.5L", "Drive": "AWD"}),
+    ("Honda CR-V 2020", "SUVs", "Honda", 365000, False, "../cars/honda-crv.jpg",
+     {"Year": "2020", "Mileage": "62,000 km", "Transmission": "Automatic (CVT)", "Fuel": "Petrol", "Engine": "1.5L Turbo"}),
+    ("Hyundai Tucson 2022", "SUVs", "Hyundai", 398000, True, "../cars/hyundai-tucson.jpg",
+     {"Year": "2022", "Mileage": "35,000 km", "Transmission": "Automatic", "Fuel": "Petrol", "Engine": "2.5L"}),
+    ("Kia Sorento 2017", "SUVs", "Kia", 255000, False, "../cars/kia-sorento.jpg",
+     {"Year": "2017", "Mileage": "91,000 km", "Transmission": "Automatic", "Fuel": "Diesel", "Engine": "2.2L CRDi", "Seats": "7"}),
+    ("Toyota Corolla 2019", "Sedans", "Toyota", 215000, False, None,
+     {"Year": "2019", "Mileage": "74,000 km", "Transmission": "Automatic", "Fuel": "Petrol", "Engine": "1.8L"}),
+    ("Mercedes-Benz C300 2018", "Sedans", "Mercedes-Benz", 330000, False, None,
+     {"Year": "2018", "Mileage": "68,000 km", "Transmission": "Automatic", "Fuel": "Petrol", "Engine": "2.0L Turbo"}),
 ]
 
 BANNERS = [
     ("Now open", "Laptops for work, study and play", "HP, Dell, Lenovo and MacBook — choose your specs and we'll confirm everything with you by phone.", "Shop laptops", "/categories/laptops", "laptop.jpg", "left"),
     ("Phones & wearables", "The latest smartphones", "iPhone, Samsung Galaxy, Xiaomi and more.", "Shop phones", "/categories/smartphones", "phone.jpg", "left"),
-    ("Simple ordering", "Order online. We call to confirm.", "No payment online — our team confirms specs, price and delivery with you personally.", "How it works", "/#how-it-works", "workspace.jpg", "left"),
+    ("Cars", "Find your next car", "Toyota, Honda, Hyundai, Kia and Mercedes-Benz. Enquire online and view in person before you pay.", "Browse cars", "/shop/cars", "../cars/toyota-rav4.jpg", "left"),
+    ("Simple ordering", "Order online. We call to confirm.", "No payment online — our team confirms your order, payment and delivery with you personally.", "How it works", "/#how-it-works", "workspace.jpg", "left"),
 ]
 
 ARTICLES = [
@@ -109,8 +137,8 @@ class Command(BaseCommand):
         cats = {}
         for gi, (g, items) in enumerate(GROUPS.items()):
             grp, _ = Group.objects.get_or_create(name=g, defaults={"order": gi})
-            for ci, (name, icon) in enumerate(items):
-                c, _ = Category.objects.get_or_create(name=name, defaults={"group": grp, "icon": icon, "order": ci})
+            for ci, (name, icon, mode) in enumerate(items):
+                c, _ = Category.objects.get_or_create(name=name, defaults={"group": grp, "icon": icon, "order": ci, "sale_mode": mode})
                 img = ASSETS / "categories" / f"{c.slug}.jpg"
                 if not c.image and img.exists():
                     attach(c.image, img)
@@ -126,8 +154,10 @@ class Command(BaseCommand):
 
         for name, cat, brand, price, featured, photo, specs in P:
             p, created = Product.objects.get_or_create(name=name, defaults=dict(
-                category=cats[cat], brand=brands[brand], price=D(price), is_featured=featured, specs=specs, stock=10,
-                description=f"{name}. Brand new and sealed. Tell us in your order request if you need different specs — our team will confirm availability and the final price with you by phone.",
+                category=cats[cat], brand=brands[brand], price=D(price), is_featured=featured, specs=specs,
+                description=f"{name}. {CAR}" if cats[cat].sale_mode == "enquire" else
+                f"{name}. Brand new and sealed. Need different specs? Add them to your order notes and we'll confirm availability.",
+                stock=1 if cats[cat].sale_mode == "enquire" else 10,
             ))
             if created and photo:
                 ProductImage.objects.create(product=p, image=File(open(ASSETS / "products" / photo, "rb"), name=Path(photo).name))
