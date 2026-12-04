@@ -1,4 +1,4 @@
-"""Eritbuy demo catalogue for development.
+"""Eribuy demo catalogue for development.
 
 Prices and stock are PLACEHOLDERS — replace them with your real catalogue in the admin
 before launch. Photos are Unsplash images (free for commercial use, no attribution

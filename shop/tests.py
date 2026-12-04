@@ -52,7 +52,7 @@ class StorefrontApi(Base):
         r = self.order(total="1.00")
         self.assertEqual(r.status_code, 201, r.content)
         body = r.json()
-        self.assertTrue(body["reference"].startswith("ET"))
+        self.assertTrue(body["reference"].startswith("EB"))
         self.assertEqual(Decimal(body["total"]), Decimal("18000"))
         self.assertIn(body["reference"], mail.outbox[0].subject)
         t = self.client.get(f"/api/orders/track/?reference={body['reference']}&email=AMA@example.com")

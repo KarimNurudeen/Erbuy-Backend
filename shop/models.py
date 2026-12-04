@@ -223,7 +223,7 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.reference:
-            self.reference = f"ET{self.pk:06d}"
+            self.reference = f"EB{self.pk:06d}"
             super().save(update_fields=["reference"])
 
     def mark_paid(self):

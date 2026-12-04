@@ -1,4 +1,4 @@
-"""Eritbuy backend settings.
+"""Eribuy backend settings.
 
 Everything that differs between your laptop and the live server comes from environment
 variables — see backend/.env.example. With no variables set it runs in local dev mode.
@@ -142,11 +142,11 @@ SIMPLE_JWT = {
 }
 
 # --- store and email (Resend) ---------------------------------------------------
-STORE_NAME = "Eritbuy"
+STORE_NAME = "Eribuy"
 STORE_NOTIFY_EMAIL = os.environ.get("STORE_NOTIFY_EMAIL", "")  # staff inbox for new orders and enquiries
 LOGIN_CODE_MINUTES = 10
 
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Eritbuy <onboarding@resend.dev>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Eribuy <onboarding@resend.dev>")
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 if RESEND_API_KEY:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -164,12 +164,12 @@ LOGGING = {
 
 # --- admin (Unfold) ----------------------------------------------------------
 UNFOLD = {
-    "SITE_TITLE": "Eritbuy Admin",
-    "SITE_HEADER": "Eritbuy",
+    "SITE_TITLE": "Eribuy Admin",
+    "SITE_HEADER": "Eribuy",
     "SITE_SUBHEADER": "Store admin",
     "SITE_URL": FRONTEND_URL,
     "SITE_SYMBOL": "storefront",
-    "SITE_FAVICONS": [{"rel": "icon", "type": "image/svg+xml", "href": lambda request: static("eritbuy/favicon.svg")}],
+    "SITE_FAVICONS": [{"rel": "icon", "type": "image/svg+xml", "href": lambda request: static("eribuy/favicon.svg")}],
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "SHOW_LANGUAGES": False,

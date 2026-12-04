@@ -427,7 +427,7 @@ class SubscriberAdmin(ModelAdmin):
     @admin.action(description="Download selected as CSV")
     def export_csv(self, request, qs):
         resp = HttpResponse(content_type="text/csv")
-        resp["Content-Disposition"] = 'attachment; filename="eritbuy-subscribers.csv"'
+        resp["Content-Disposition"] = 'attachment; filename="eribuy-subscribers.csv"'
         w = csv.writer(resp)
         w.writerow(["email", "joined"])
         for s in qs:
